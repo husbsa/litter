@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>未来信 - 给未来的自己写信</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#ff6b6b">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23ff6b6b'/%3E%3Ctext x='50' y='55' font-size='40' text-anchor='middle' fill='white'%3E💌%3C/text%3E%3C/svg%3E">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="未来信">
+    <style>
+        /* 确保在PWA模式下的样式一致性 */
+        @media all and (display-mode: standalone) {
+            body {
+                margin: 0;
+                padding: 0;
+                height: 100vh;
+                overflow: hidden;
+            }
+            
+            .container {
+                height: 100vh;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+            }
+        }
+        
+        /* 修复iOS上的状态栏问题 */
+        @supports (-webkit-touch-callout: none) {
+            .header {
+                padding-top: env(safe-area-inset-top, 40px);
+            }
+            
+            .footer {
+                padding-bottom: env(safe-area-inset-bottom, 20px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="appContainer">
+        <header class="header">
+            <h1 class="header-title">未来信</h1>
+            <p class="header-subtitle">给未来的自己写一封信</p>
+            <div class="header-decoration">
+                <div class="floating-shape shape-1"></div>
+                <div class="floating-shape shape-2"></div>
+                <div class="floating-shape shape-3"></div>
+            </div>
+        </header>
+
+        <nav class="nav">
+            <button id="userBtn" class="nav-btn">
+                <span class="nav-icon">👤</span>
+                <span class="nav-text" id="userBtnText">登录/注册</span>
+            </button>
+            <button id="createLetterBtn" class="nav-btn">
+                <span class="nav-icon">📝</span>
+                <span class="nav-text">写新信</span>
+            </button>
+            <button id="letterListBtn" class="nav-btn">
+                <span class="nav-icon">📋</span>
+                <span class="nav-text">信件列表</span>
+            </button>
+            <button id="friendsBtn" class="nav-btn">
+                <span class="nav-icon">👥</span>
+                <span class="nav-text">好友</span>
+            </button>
+        </nav>
+
+        <main class="main">
+            <div id="loginSection" class="section login-section">
+                <h2 class="section-title">登录/注册</h2>
+                <div class="login-container">
+                    <div class="login-form">
+                        <div class="form-group">
+                            <label for="username" class="form-label">用户名</label>
+                            <input type="text" id="username" required class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label for="password" class="form-label">密码</label>
+                            <input type="password" id="password" required class="form-input">
+                        </div>
+                        <div class="form-actions">
+                            <button id="loginBtn" class="btn-primary">登录</button>
+                            <button id="registerBtn" class="btn-secondary">注册</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="createLetterSection" class="section create-section" style="display: none;">
+                <h2 class="section-title">写新信</h2>
+                <form id="letterForm" class="letter-form">
+                    <div class="form-group">
+                        <label for="letterType" class="form-label">信件类型</label>
+                        <select id="letterType" class="form-input">
+                            <option value="self">给自己</option>
+                            <option value="friend">给好友</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group" id="friendSelectGroup" style="display: none;">
+                        <label for="friendSelect" class="form-label">选择好友</label>
+                        <select id="friendSelect" class="form-input">
+                            <!-- 好友列表将通过JavaScript动态生成 -->
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="letterTitle" class="form-label">标题</label>
+                        <input type="text" id="letterTitle" required class="form-input title-input">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="openDate" class="form-label">开启日期</label>
+                        <input type="datetime-local" id="openDate" required class="form-input date-input">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="letterContent" class="form-label">内容</label>
+                        <div class="editor-container">
+                            <div class="toolbar">
+                                <button type="button" class="toolbar-btn" id="emojiBtn">
+                                    <span class="btn-icon">😀</span>
+                                    <span class="btn-text">表情包</span>
+                                </button>
+                                <button type="button" class="toolbar-btn" id="fontBtn">
+                                    <span class="btn-icon">📝</span>
+                                    <span class="btn-text">字体</span>
+                                </button>
+                                <button type="button" class="toolbar-btn" id="backgroundBtn">
+                                    <span class="btn-icon">🎨</span>
+                                    <span class="btn-text">背景</span>
+                                </button>
+                            </div>
+                            <div class="content-editor">
+                                <textarea id="letterContent" rows="10" required class="content-input"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="submit" class="btn-primary">
+                            <span class="btn-icon">🔒</span>
+                            <span class="btn-text">保存并锁定</span>
+                        </button>
+                        <button type="button" id="saveDraftBtn" class="btn-secondary">
+                            <span class="btn-icon">💾</span>
+                            <span class="btn-text">保存草稿</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div id="letterListSection" class="section list-section" style="display: none;">
+                <h2 class="section-title">信件列表</h2>
+                <div class="list-filter">
+                    <button class="filter-btn active" data-filter="all">全部</button>
+                    <button class="filter-btn" data-filter="sent">已发送</button>
+                    <button class="filter-btn" data-filter="received">已接收</button>
+                    <button class="filter-btn" data-filter="locked">已锁定</button>
+                    <button class="filter-btn" data-filter="unlocked">已解锁</button>
+                    <button class="filter-btn" data-filter="draft">草稿</button>
+                </div>
+                <div id="letterList" class="letter-list">
+                    <!-- 信件列表将通过JavaScript动态生成 -->
+                </div>
+            </div>
+
+            <div id="friendsSection" class="section friends-section" style="display: none;">
+                <h2 class="section-title">好友</h2>
+                <div class="friends-container">
+                    <div class="friends-search">
+                        <input type="text" id="friendSearch" placeholder="搜索好友" class="form-input">
+                        <button id="addFriendBtn" class="btn-primary">添加好友</button>
+                    </div>
+                    <div class="friends-list" id="friendsList">
+                        <!-- 好友列表将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+
+            <div id="letterDetailSection" class="section detail-section" style="display: none;">
+                <div class="detail-header">
+                    <h2 id="detailTitle" class="detail-title">信件详情</h2>
+                    <button id="backToListBtn" class="btn-secondary back-btn">
+                        <span class="btn-icon">←</span>
+                        <span class="btn-text">返回列表</span>
+                    </button>
+                </div>
+                <div class="letter-meta">
+                    <div class="meta-item">
+                        <span class="meta-label">创建时间:</span>
+                        <span id="detailCreateTime" class="meta-value"></span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">开启时间:</span>
+                        <span id="detailOpenTime" class="meta-value"></span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="meta-label">状态:</span>
+                        <span id="detailStatus" class="meta-value"></span>
+                    </div>
+                    <div class="meta-item" id="detailSenderGroup" style="display: none;">
+                        <span class="meta-label">发送者:</span>
+                        <span id="detailSender" class="meta-value"></span>
+                    </div>
+                    <div class="meta-item" id="detailReceiverGroup" style="display: none;">
+                        <span class="meta-label">接收者:</span>
+                        <span id="detailReceiver" class="meta-value"></span>
+                    </div>
+                </div>
+                <div id="detailContent" class="letter-content"></div>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p class="footer-text">&copy; 2026 未来信 - 给未来的自己写信</p>
+            <div class="footer-social">
+                <span class="social-icon">✨</span>
+                <span class="social-icon">💌</span>
+                <span class="social-icon">🌟</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- 表情包选择器 -->
+    <div id="emojiPicker" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3 class="modal-title">选择表情包</h3>
+            <div class="emoji-grid">
+                <span>😀</span><span>😃</span><span>😄</span><span>😁</span><span>😆</span><span>😅</span><span>😂</span><span>🤣</span><span>🥲</span><span>☺️</span>
+                <span>😊</span><span>😇</span><span> 😉</span><span>😌</span><span>😍</span><span>🥰</span><span>😘</span><span>😗</span><span>😙</span><span>😚</span>
+                <span>😋</span><span>😛</span><span>😝</span><span>😜</span><span>🤪</span><span>🤨</span><span>🧐</span><span>🤓</span><span>😎</span><span>🤩</span>
+                <span>🥳</span><span>😏</span><span>😒</span><span>😞</span><span>😔</span><span>😟</span><span>😕</span><span>🙁</span><span>☹️</span><span>😣</span>
+                <span>😖</span><span>😫</span><span>😩</span><span>🥺</span><span>😢</span><span>😭</span><span>😤</span><span>😠</span><span>😡</span><span>🤬</span>
+                <span>🤯</span><span>😳</span><span>😨</span><span>😰</span><span>😥</span><span>😓</span><span>🤗</span><span>🤔</span><span>🤭</span><span>🤫</span>
+                <span>🤥</span><span>😶</span><span>😐</span><span>😑</span><span>😬</span><span>🙄</span><span>😯</span><span>😦</span><span>😧</span><span>😮</span>
+                <span>😲</span><span>🥱</span><span>😴</span><span>🤤</span><span>😪</span><span>😵</span><span>🤐</span><span>🥴</span><span>🤢</span><span>🤮</span>
+                <span>🤧</span><span>😷</span><span>🤒</span><span>🤕</span>
+            </div>
+            <div class="modal-actions">
+                <button id="closeEmojiPicker" class="btn-secondary">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 背景选择器 -->
+    <div id="backgroundPicker" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3 class="modal-title">选择背景</h3>
+            <div class="background-grid">
+                <div class="background-item" data-bg="bg1">
+                    <div class="background-preview bg1"></div>
+                    <span>默认</span>
+                </div>
+                <div class="background-item" data-bg="bg2">
+                    <div class="background-preview bg2"></div>
+                    <span>阳光</span>
+                </div>
+                <div class="background-item" data-bg="bg3">
+                    <div class="background-preview bg3"></div>
+                    <span>星空</span>
+                </div>
+                <div class="background-item" data-bg="bg4">
+                    <div class="background-preview bg4"></div>
+                    <span>森林</span>
+                </div>
+                <div class="background-item" data-bg="bg5">
+                    <div class="background-preview bg5"></div>
+                    <span>海洋</span>
+                </div>
+                <div class="background-item" data-bg="bg6">
+                    <div class="background-preview bg6"></div>
+                    <span>简约</span>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button id="closeBackgroundPicker" class="btn-secondary">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 字体选择器 -->
+    <div id="fontPicker" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3 class="modal-title">选择字体</h3>
+            <div class="font-grid">
+                <div class="font-item" data-font="Arial">
+                    <span class="font-preview" style="font-family: Arial;">Aa</span>
+                    <span>Arial</span>
+                </div>
+                <div class="font-item" data-font="Georgia">
+                    <span class="font-preview" style="font-family: Georgia;">Aa</span>
+                    <span>Georgia</span>
+                </div>
+                <div class="font-item" data-font="Courier New">
+                    <span class="font-preview" style="font-family: 'Courier New';">Aa</span>
+                    <span>Courier</span>
+                </div>
+                <div class="font-item" data-font="Verdana">
+                    <span class="font-preview" style="font-family: Verdana;">Aa</span>
+                    <span>Verdana</span>
+                </div>
+                <div class="font-item" data-font="Times New Roman">
+                    <span class="font-preview" style="font-family: 'Times New Roman';">Aa</span>
+                    <span>Times</span>
+                </div>
+                <div class="font-item" data-font="Comic Sans MS">
+                    <span class="font-preview" style="font-family: 'Comic Sans MS';">Aa</span>
+                    <span>Comic</span>
+                </div>
+                <div class="font-item" data-font="SimSun">
+                    <span class="font-preview" style="font-family: SimSun;">Aa中文</span>
+                    <span>宋体</span>
+                </div>
+                <div class="font-item" data-font="SimHei">
+                    <span class="font-preview" style="font-family: SimHei;">Aa中文</span>
+                    <span>黑体</span>
+                </div>
+                <div class="font-item" data-font="KaiTi">
+                    <span class="font-preview" style="font-family: KaiTi;">Aa中文</span>
+                    <span>楷体</span>
+                </div>
+                <div class="font-item" data-font="Microsoft YaHei">
+                    <span class="font-preview" style="font-family: 'Microsoft YaHei';">Aa中文</span>
+                    <span>微软雅黑</span>
+                </div>
+                <div class="font-item" data-font="Arial Unicode MS">
+                    <span class="font-preview" style="font-family: 'Arial Unicode MS';">Aa中文</span>
+                    <span>Arial Unicode</span>
+                </div>
+                <div class="font-item" data-font="PingFang SC">
+                    <span class="font-preview" style="font-family: 'PingFang SC';">Aa中文</span>
+                    <span>苹方</span>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button id="closeFontPicker" class="btn-secondary">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加好友模态框 -->
+    <div id="addFriendModal" class="modal" style="display: none;">
+        <div class="modal-content">
+            <h3 class="modal-title">添加好友</h3>
+            <div class="form-group">
+                <label for="friendUsername" class="form-label">好友用户名</label>
+                <input type="text" id="friendUsername" required class="form-input">
+            </div>
+            <div class="modal-actions">
+                <button id="confirmAddFriend" class="btn-primary">添加</button>
+                <button id="closeAddFriendModal" class="btn-secondary">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        // 注册Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('service-worker.js')
+                .then(function(registration) {
+                    console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                })
+                .catch(function(error) {
+                    console.log('ServiceWorker registration failed: ', error);
+                });
+            });
+        }
+        
+        // 处理PWA模式下的显示
+        window.addEventListener('load', function() {
+            // 检查是否在PWA模式下运行
+            if (window.matchMedia('(display-mode: standalone)').matches) {
+                document.body.classList.add('standalone');
+            }
+        });
+        
+        // 监听显示模式变化
+        window.matchMedia('(display-mode: standalone)').addEventListener('change', function(e) {
+            if (e.matches) {
+                document.body.classList.add('standalone');
+            } else {
+                document.body.classList.remove('standalone');
+            }
+        });
+    </script>
+</body>
+</html>
